@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  security-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest detect --source=/repo --no-git --exit-code 1
+
+      - name: Lint Dockerfile (hadolint)
+        run: |
+          docker run --rm -i hadolint/hadolint:v2.18.0 < sample-app/Dockerfile
+
+      - name: Build non-root sample image
+        run: |
+          docker build -t sample-app:ci sample-app
+          USER_CFG="$(docker inspect -f '{{.Config.User}}' sample-app:ci)"
+          echo "Container user: $USER_CFG"
+          test -n "$USER_CFG" -a "$USER_CFG" != "0" -a "$USER_CFG" != "root"
+
+      - name: Filesystem scan (Trivy misconfig + vulns)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:latest fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 0 /src
+
+      - name: Test sample app
+        run: |
+          docker run --rm sample-app:ci python -c "from app import status; assert status()['ok'] is True; print('APP OK')"
