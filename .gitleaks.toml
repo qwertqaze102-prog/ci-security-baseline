@@ -1,0 +1,14 @@
+title = "ci-security-baseline gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore example placeholders and test fixtures"
+paths = [
+  '''\.github/workflows/.*\.yml$''',
+]
+regexes = [
+  '''dev-secret-key''',
+  '''EXAMPLE_PLACEHOLDER_TOKEN''',
+]
