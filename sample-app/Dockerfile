@@ -1,6 +1,6 @@
 FROM python:3.12-alpine
-RUN addgroup -S app && adduser -S app -G app
+RUN addgroup -g 10001 -S app && adduser -u 10001 -S app -G app
 WORKDIR /app
 COPY app.py .
-USER app
+USER 10001:10001
 CMD ["python", "-c", "from app import status; print(status())"]
